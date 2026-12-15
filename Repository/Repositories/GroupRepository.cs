@@ -19,10 +19,10 @@ public class GroupRepository : BaseRepository<Group>, IGroupRepository
             return await GetAllAsync();
         }
         string normalizedEducationName = educationName.Trim().ToLower();
-        return await _dbSet.Include(g => g.Education).Where(g => g.Education.Name.Contains(normalizedEducationName)).OrderBy(g =>g.Id).ToListAsync();
+        return await _dbSet.Include(g => g.Education).Where(g => g.Education.Name.ToLower().Contains(normalizedEducationName)).OrderBy(g =>g.Id).ToListAsync();
     }
 
-    public async Task<List<Group>> GetAllWithEducationId(int educationId)
+    public async Task<List<Group>> GetAllWithEducationIdAsync(int educationId)
     {
         return await _dbSet.Include(g => g.Education).Where(g => g.Education.Id == educationId).OrderBy(g => g.Id).ToListAsync();
     }
@@ -34,10 +34,10 @@ public class GroupRepository : BaseRepository<Group>, IGroupRepository
             return await GetAllAsync();
         }
         string normalizedName = name.Trim().ToLower();
-        return await _dbSet.Where(g =>g.Name.Contains(normalizedName)).OrderBy(g => g.Id).ToListAsync();
+        return await _dbSet.Where(g =>g.Name.ToLower().Contains(normalizedName)).OrderBy(g => g.Id).ToListAsync();
     }
 
-    public async Task<List<Group>> SortWithCapacity(bool descending = false)
+    public async Task<List<Group>> SortWithCapacityAsync(bool descending = false)
     {
         return descending ? await _dbSet.OrderBy(g => g.Capacity).ToListAsync()
         : await _dbSet.OrderByDescending(g => g.Capacity).ToListAsync();
