@@ -1,8 +1,9 @@
 using System;
+using Domain.Common;
 
 namespace Domain.Models;
 
-public class StudentGroup
+public class StudentGroup:BaseEntity
 {
     public Student Student { get; set; }
     public int StudentId { get; set; }
