@@ -37,7 +37,7 @@ public class BaseRepository<T> : IBaseRepository<T> where T : BaseEntity
         _dbSet.Remove(entity);
     }
 
-    public virtual async Task<List<T>> GetAll()
+    public virtual async Task<List<T>> GetAllAsync()
     {
         return await _dbSet.OrderBy(e => e.Id).ToListAsync();
     }
@@ -47,7 +47,7 @@ public class BaseRepository<T> : IBaseRepository<T> where T : BaseEntity
         return await _dbSet.Where(predicate).ToListAsync();
     }
 
-    public virtual async Task<T?> GetById(int id)
+    public virtual async Task<T?> GetByIdAsync(int id)
     {
         return await _dbSet.FirstOrDefaultAsync(a => a.Id == id);
     }
