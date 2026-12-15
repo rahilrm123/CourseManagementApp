@@ -24,9 +24,9 @@ public class AppDbContext : DbContext
     {
         if (!optionsBuilder.IsConfigured)
         {
-            optionsBuilder.UseSqlServer(
-                "Server=.;Database=CourseManagementDb;Trusted_Connection=True;TrustServerCertificate=True;"
-            );
+             optionsBuilder.UseSqlServer(
+    "Server=localhost,1433;Database=CourseManagementAppDb;User Id=sa;Password=Test123!;TrustServerCertificate=True;"
+             );
         }
     }
 
