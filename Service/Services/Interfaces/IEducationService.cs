@@ -1,16 +1,16 @@
-using System;
-using Domain.Models;
+using Service.DTOs.Educations;
 
-namespace Service.Services.Interfaces;
-
-public interface IEducationService
+namespace Service.Interfaces
 {
-    Task CreateAsync(Education education);
-    void Update(Education education);
-    void Delete(Education education);
-    Task<List<Education>> GetAllAsync();
-    Task<Education?> GetByIdAsync(int id);
-    Task<List<Education>> SearchAsync(string name);
-    Task<List<Education>> GetAllWithGroupsAsync();
-    Task<List<Education>> SortWithCreateDateAsync(bool descending = false); 
+    public interface IEducationService
+    {
+        Task<EducationResponseDto> CreateAsync(CreateEducationDto dto);
+        Task<List<EducationResponseDto>> GetAllAsync();
+        Task<EducationResponseDto> GetByIdAsync(int id);
+        Task DeleteAsync(int id);
+        Task<EducationResponseDto> UpdateAsync(int id, UpdateEducationDto dto);
+        Task<List<EducationResponseDto>> SearchAsync(string query);
+        Task<List<EducationResponseDto>> GetAllWithGroupsAsync();
+        Task<List<EducationResponseDto>> SortWithCreatedDateAsync(bool descending = false);
+    }
 }

@@ -14,5 +14,6 @@ public interface IBaseRepository<T> where T : BaseEntity
     Task<List<T>> GetAllAsync();
     Task<T?> GetByIdAsync(int id);
     Task<List<T>> GetAllByConditionAsync(Expression<Func<T, bool>> predicate);
+    Task SaveChangesAsync();
 
 }
