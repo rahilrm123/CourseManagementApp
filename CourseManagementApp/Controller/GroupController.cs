@@ -44,163 +44,237 @@ namespace CourseManagementApp.Controllers
                     break;
                 }
 
-                try
+                switch (option)
                 {
-                    switch (option)
-                    {
-                        case GroupMenuOption.Create:
-                            await CreateAsync();
-                            break;
+                    case GroupMenuOption.Create:
+                        await CreateAsync();
+                        break;
 
-                        case GroupMenuOption.GetAll:
-                            await GetAllAsync();
-                            break;
+                    case GroupMenuOption.GetAll:
+                        await GetAllAsync();
+                        break;
 
-                        case GroupMenuOption.GetById:
-                            await GetByIdAsync();
-                            break;
+                    case GroupMenuOption.GetById:
+                        await GetByIdAsync();
+                        break;
 
-                        case GroupMenuOption.Delete:
-                            await DeleteAsync();
-                            break;
+                    case GroupMenuOption.Delete:
+                        await DeleteAsync();
+                        break;
 
-                        case GroupMenuOption.Update:
-                            await UpdateAsync();
-                            break;
+                    case GroupMenuOption.Update:
+                        await UpdateAsync();
+                        break;
 
-                        case GroupMenuOption.Search:
-                            await SearchAsync();
-                            break;
+                    case GroupMenuOption.Search:
+                        await SearchAsync();
+                        break;
 
-                        case GroupMenuOption.FilterByEducationName:
-                            await FilterByEducationNameAsync();
-                            break;
+                    case GroupMenuOption.FilterByEducationName:
+                        await FilterByEducationNameAsync();
+                        break;
 
-                        case GroupMenuOption.GetAllWithEducationId:
-                            await GetAllWithEducationIdAsync();
-                            break;
+                    case GroupMenuOption.GetAllWithEducationId:
+                        await GetAllWithEducationIdAsync();
+                        break;
 
-                        case GroupMenuOption.SortWithCapacity:
-                            await SortWithCapacityAsync();
-                            break;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    ExceptionHelper.Handle(ex, "Group Error");
+                    case GroupMenuOption.SortWithCapacity:
+                        await SortWithCapacityAsync();
+                        break;
                 }
             }
         }
 
         private async Task CreateAsync()
         {
-            string name = ConsoleHelper.ReadRequiredString("Name: ");
-            int capacity = ConsoleHelper.ReadInt("Capacity: ");
-            int educationId = ConsoleHelper.ReadInt("EducationId: ");
-
-            var created = await _groupService.CreateAsync(new CreateGroupDto
+        RetryCreate:
+            try
             {
-                Name = name,
-                Capacity = capacity,
-                EducationId = educationId
-            });
+                string name = ConsoleHelper.ReadRequiredString("Name: ");
+                int capacity = ConsoleHelper.ReadInt("Capacity: ");
+                int educationId = ConsoleHelper.ReadInt("EducationId: ");
 
-            ConsoleHelper.PrintSuccess($"Yaradıldı: ID={created.Id} | Name={created.Name} | Capacity={created.Capacity} | Education={created.EducationName}");
+                var created = await _groupService.CreateAsync(new CreateGroupDto
+                {
+                    Name = name,
+                    Capacity = capacity,
+                    EducationId = educationId
+                });
+
+                ConsoleHelper.PrintSuccess($"Yaradıldı: ID={created.Id} | Name={created.Name} | Capacity={created.Capacity} | Education={created.EducationName}");
+            }
+            catch (Exception ex)
+            {
+                ExceptionHelper.Handle(ex, "Group Error");
+                goto RetryCreate;
+            }
         }
 
         private async Task GetAllAsync()
         {
-            var list = await _groupService.GetAllAsync();
-            if (list.Count == 0)
+        RetryGetAll:
+            try
             {
-                ConsoleHelper.PrintWarning("Heç bir Group tapılmadı.");
-                return;
-            }
+                var list = await _groupService.GetAllAsync();
+                if (list.Count == 0)
+                {
+                    ConsoleHelper.PrintWarning("Heç bir Group tapılmadı.");
+                    return;
+                }
 
-            foreach (var g in list)
+                foreach (var g in list)
+                {
+                    Console.WriteLine($"ID={g.Id} | Name={g.Name} | Capacity={g.Capacity} | Education={g.EducationName} | Students={g.StudentCount}");
+                }
+            }
+            catch (Exception ex)
             {
-                Console.WriteLine($"ID={g.Id} | Name={g.Name} | Capacity={g.Capacity} | Education={g.EducationName} | Students={g.StudentCount}");
+                ExceptionHelper.Handle(ex, "Group Error");
+                goto RetryGetAll;
             }
         }
 
         private async Task GetByIdAsync()
         {
-            int id = ConsoleHelper.ReadInt("Group Id: ");
-            var gOne = await _groupService.GetByIdAsync(id);
-            Console.WriteLine($"ID={gOne.Id} | Name={gOne.Name} | Capacity={gOne.Capacity} | Education={gOne.EducationName}");
+        RetryGetById:
+            try
+            {
+                int id = ConsoleHelper.ReadInt("Group Id: ");
+                var gOne = await _groupService.GetByIdAsync(id);
+                Console.WriteLine($"ID={gOne.Id} | Name={gOne.Name} | Capacity={gOne.Capacity} | Education={gOne.EducationName}");
+            }
+            catch (Exception ex)
+            {
+                ExceptionHelper.Handle(ex, "Group Error");
+                goto RetryGetById;
+            }
         }
 
         private async Task DeleteAsync()
         {
-            int id = ConsoleHelper.ReadInt("Silinəcək Group Id: ");
-            await _groupService.DeleteAsync(id);
-            ConsoleHelper.PrintSuccess("Group uğurla silindi.");
+        RetryDelete:
+            try
+            {
+                int id = ConsoleHelper.ReadInt("Silinəcək Group Id: ");
+                await _groupService.DeleteAsync(id);
+                ConsoleHelper.PrintSuccess("Group uğurla silindi.");
+            }
+            catch (Exception ex)
+            {
+                ExceptionHelper.Handle(ex, "Group Error");
+                goto RetryDelete;
+            }
         }
 
         private async Task UpdateAsync()
         {
-            int id = ConsoleHelper.ReadInt("Yenilənəcək Group Id: ");
-            string? newName = ConsoleHelper.ReadOptionalString("Yeni Name (boş üçün Enter): ");
-            int? newCapacity = ConsoleHelper.ReadOptionalInt("Yeni Capacity (boş üçün Enter): ");
-            int? newEduId = ConsoleHelper.ReadOptionalInt("Yeni EducationId (boş üçün Enter): ");
-
-            var updated = await _groupService.UpdateAsync(id, new UpdateGroupDto
+        RetryUpdate:
+            try
             {
-                Name = newName,
-                Capacity = newCapacity,
-                EducationId = newEduId
-            });
+                int id = ConsoleHelper.ReadInt("Yenilənəcək Group Id: ");
+                string? newName = ConsoleHelper.ReadOptionalString("Yeni Name (boş üçün Enter): ");
+                int? newCapacity = ConsoleHelper.ReadOptionalInt("Yeni Capacity (boş üçün Enter): ");
+                int? newEduId = ConsoleHelper.ReadOptionalInt("Yeni EducationId (boş üçün Enter): ");
 
-            ConsoleHelper.PrintSuccess($"Yeniləndi: ID={updated.Id} | Name={updated.Name} | Capacity={updated.Capacity}");
+                var updated = await _groupService.UpdateAsync(id, new UpdateGroupDto
+                {
+                    Name = newName,
+                    Capacity = newCapacity,
+                    EducationId = newEduId
+                });
+
+                ConsoleHelper.PrintSuccess($"Yeniləndi: ID={updated.Id} | Name={updated.Name} | Capacity={updated.Capacity}");
+            }
+            catch (Exception ex)
+            {
+                ExceptionHelper.Handle(ex, "Group Error");
+                goto RetryUpdate;
+            }
         }
 
         private async Task SearchAsync()
         {
-            string query = ConsoleHelper.ReadRequiredString("Axtarış sözü: ");
-            var results = await _groupService.SearchAsync(query);
-
-            if (results.Count == 0)
+        RetrySearch:
+            try
             {
-                ConsoleHelper.PrintWarning("Uyğun qrup tapılmadı.");
-                return;
+                string query = ConsoleHelper.ReadRequiredString("Axtarış sözü: ");
+                var results = await _groupService.SearchAsync(query);
+
+                if (results.Count == 0)
+                {
+                    ConsoleHelper.PrintWarning("Uyğun qrup tapılmadı.");
+                    return;
+                }
+
+                foreach (var g in results)
+                {
+                    Console.WriteLine($"ID={g.Id} | Name={g.Name} | Capacity={g.Capacity}");
+                }
             }
-
-            foreach (var g in results)
+            catch (Exception ex)
             {
-                Console.WriteLine($"ID={g.Id} | Name={g.Name} | Capacity={g.Capacity}");
+                ExceptionHelper.Handle(ex, "Group Error");
+                goto RetrySearch;
             }
         }
 
         private async Task FilterByEducationNameAsync()
         {
-            string eduName = ConsoleHelper.ReadRequiredString("Education Name: ");
-            var results = await _groupService.FilterByEducationNameAsync(eduName);
-
-            foreach (var g in results)
+        RetryFilterByEducationName:
+            try
             {
-                Console.WriteLine($"ID={g.Id} | Name={g.Name} | Education={g.EducationName}");
+                string eduName = ConsoleHelper.ReadRequiredString("Education Name: ");
+                var results = await _groupService.FilterByEducationNameAsync(eduName);
+
+                foreach (var g in results)
+                {
+                    Console.WriteLine($"ID={g.Id} | Name={g.Name} | Education={g.EducationName}");
+                }
+            }
+            catch (Exception ex)
+            {
+                ExceptionHelper.Handle(ex, "Group Error");
+                goto RetryFilterByEducationName;
             }
         }
 
         private async Task GetAllWithEducationIdAsync()
         {
-            int eduId = ConsoleHelper.ReadInt("EducationId: ");
-            var results = await _groupService.GetAllWithEducationIdAsync(eduId);
-
-            foreach (var g in results)
+        RetryGetAllWithEducationId:
+            try
             {
-                Console.WriteLine($"ID={g.Id} | Name={g.Name} | Capacity={g.Capacity}");
+                int eduId = ConsoleHelper.ReadInt("EducationId: ");
+                var results = await _groupService.GetAllWithEducationIdAsync(eduId);
+
+                foreach (var g in results)
+                {
+                    Console.WriteLine($"ID={g.Id} | Name={g.Name} | Capacity={g.Capacity}");
+                }
+            }
+            catch (Exception ex)
+            {
+                ExceptionHelper.Handle(ex, "Group Error");
+                goto RetryGetAllWithEducationId;
             }
         }
 
         private async Task SortWithCapacityAsync()
         {
-            bool desc = ConsoleHelper.ReadYesNo("Azalan sıra ilə olsun? (y/n): ");
-            var results = await _groupService.SortWithCapacityAsync(desc);
-
-            foreach (var g in results)
+        RetrySortWithCapacity:
+            try
             {
-                Console.WriteLine($"ID={g.Id} | Name={g.Name} | Capacity={g.Capacity}");
+                bool desc = ConsoleHelper.ReadYesNo("Azalan sıra ilə olsun? (y/n): ");
+                var results = await _groupService.SortWithCapacityAsync(desc);
+
+                foreach (var g in results)
+                {
+                    Console.WriteLine($"ID={g.Id} | Name={g.Name} | Capacity={g.Capacity}");
+                }
+            }
+            catch (Exception ex)
+            {
+                ExceptionHelper.Handle(ex, "Group Error");
+                goto RetrySortWithCapacity;
             }
         }
     }

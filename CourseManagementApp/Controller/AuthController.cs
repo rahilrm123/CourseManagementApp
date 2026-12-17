@@ -16,6 +16,7 @@ namespace CourseManagementApp.Controllers
 
         public async Task RegisterAsync()
         {
+        RetryRegister:
             try
             {
                 Console.WriteLine("\n--- Register ---");
@@ -41,11 +42,13 @@ namespace CourseManagementApp.Controllers
             catch (Exception ex)
             {
                 ExceptionHelper.Handle(ex, "Auth Error");
+                goto RetryRegister;
             }
         }
 
         public async Task<AuthResponseDto?> LoginAsync()
         {
+        RetryLogin:
             try
             {
                 Console.WriteLine("\n--- Login ---");
@@ -64,13 +67,13 @@ namespace CourseManagementApp.Controllers
             }
             catch (BusinessRuleException)
             {
-                ConsoleHelper.PrintError("Login failed — Yenidən cəhd edin.");
-                return null;
+                ConsoleHelper.PrintError("Login failed — Yenidən dəyər daxil edin.");
+                goto RetryLogin;
             }
             catch (Exception ex)
             {
                 ExceptionHelper.Handle(ex, "Login failed");
-                return null;
+                goto RetryLogin;
             }
         }
     }
