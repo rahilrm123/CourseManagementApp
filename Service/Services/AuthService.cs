@@ -68,13 +68,12 @@ namespace Service.Services
 
             var users = await _userRepository.GetAllAsync();
             var user = users.FirstOrDefault(u =>
-                (u.Username.Equals(identifier, StringComparison.OrdinalIgnoreCase) ||
-                 u.Email.Equals(identifier, StringComparison.OrdinalIgnoreCase)) &&
-                u.Password == hashedPassword);
+                u.Username.Equals(identifier, StringComparison.OrdinalIgnoreCase) ||
+                u.Email.Equals(identifier, StringComparison.OrdinalIgnoreCase));
 
-            if (user is null)
+            if (user is null || user.Password != hashedPassword)
             {
-                throw new BusinessRuleException("Login failed. Invalid username/email or password.");
+                throw new BusinessRuleException("Login failed");
             }
 
             return new AuthResponseDto
