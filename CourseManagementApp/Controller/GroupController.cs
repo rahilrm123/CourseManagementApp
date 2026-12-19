@@ -2,6 +2,7 @@ using CourseManagementApp.Enums;
 using CourseManagementApp.Helpers;
 using Service.DTOs;
 using Service.DTOs.Groups;
+using Service.Exceptions;
 using Service.Interfaces;
 
 namespace CourseManagementApp.Controllers
@@ -87,13 +88,13 @@ namespace CourseManagementApp.Controllers
 
         private async Task CreateAsync()
         {
-        RetryCreate:
+            string name = ConsoleHelper.ReadValidatedString("Name: ", "Name", 2, 100);
+            int capacity = ConsoleHelper.ReadRangeInt("Capacity: ", "Capacity", 1, 200);
+            int educationId = ConsoleHelper.ReadRangeInt("EducationId: ", "EducationId", 1, int.MaxValue);
+
+        RetrySubmit:
             try
             {
-                string name = ConsoleHelper.ReadRequiredString("Name: ");
-                int capacity = ConsoleHelper.ReadInt("Capacity: ");
-                int educationId = ConsoleHelper.ReadInt("EducationId: ");
-
                 var created = await _groupService.CreateAsync(new CreateGroupDto
                 {
                     Name = name,
@@ -103,16 +104,27 @@ namespace CourseManagementApp.Controllers
 
                 ConsoleHelper.PrintSuccess($"Yaradıldı: ID={created.Id} | Name={created.Name} | Capacity={created.Capacity} | Education={created.EducationName}");
             }
+            catch (DuplicateEntityException ex)
+            {
+                ExceptionHelper.Handle(ex, "Group Error");
+                name = ConsoleHelper.ReadValidatedString("Yeni Name: ", "Name", 2, 100);
+                goto RetrySubmit;
+            }
+            catch (NotFoundException ex)
+            {
+                ExceptionHelper.Handle(ex, "Group Error");
+                educationId = ConsoleHelper.ReadRangeInt("Yeni EducationId: ", "EducationId", 1, int.MaxValue);
+                goto RetrySubmit;
+            }
             catch (Exception ex)
             {
                 ExceptionHelper.Handle(ex, "Group Error");
-                goto RetryCreate;
+                goto RetrySubmit;
             }
         }
 
         private async Task GetAllAsync()
         {
-        RetryGetAll:
             try
             {
                 var list = await _groupService.GetAllAsync();
@@ -130,16 +142,16 @@ namespace CourseManagementApp.Controllers
             catch (Exception ex)
             {
                 ExceptionHelper.Handle(ex, "Group Error");
-                goto RetryGetAll;
             }
         }
 
         private async Task GetByIdAsync()
         {
         RetryGetById:
+            int id = ConsoleHelper.ReadRangeInt("Group Id: ", "GroupId", 1, int.MaxValue);
+
             try
             {
-                int id = ConsoleHelper.ReadInt("Group Id: ");
                 var gOne = await _groupService.GetByIdAsync(id);
                 Console.WriteLine($"ID={gOne.Id} | Name={gOne.Name} | Capacity={gOne.Capacity} | Education={gOne.EducationName}");
             }
@@ -153,9 +165,10 @@ namespace CourseManagementApp.Controllers
         private async Task DeleteAsync()
         {
         RetryDelete:
+            int id = ConsoleHelper.ReadRangeInt("Silinəcək Group Id: ", "GroupId", 1, int.MaxValue);
+
             try
             {
-                int id = ConsoleHelper.ReadInt("Silinəcək Group Id: ");
                 await _groupService.DeleteAsync(id);
                 ConsoleHelper.PrintSuccess("Group uğurla silindi.");
             }
@@ -169,13 +182,13 @@ namespace CourseManagementApp.Controllers
         private async Task UpdateAsync()
         {
         RetryUpdate:
+            int id = ConsoleHelper.ReadRangeInt("Yenilənəcək Group Id: ", "GroupId", 1, int.MaxValue);
+            string? newName = ConsoleHelper.ReadOptionalValidatedString("Yeni Name (boş üçün Enter): ", "Name", 2, 100);
+            int? newCapacity = ConsoleHelper.ReadOptionalRangeInt("Yeni Capacity (boş üçün Enter): ", "Capacity", 1, 200);
+            int? newEduId = ConsoleHelper.ReadOptionalRangeInt("Yeni EducationId (boş üçün Enter): ", "EducationId", 1, int.MaxValue);
+
             try
             {
-                int id = ConsoleHelper.ReadInt("Yenilənəcək Group Id: ");
-                string? newName = ConsoleHelper.ReadOptionalString("Yeni Name (boş üçün Enter): ");
-                int? newCapacity = ConsoleHelper.ReadOptionalInt("Yeni Capacity (boş üçün Enter): ");
-                int? newEduId = ConsoleHelper.ReadOptionalInt("Yeni EducationId (boş üçün Enter): ");
-
                 var updated = await _groupService.UpdateAsync(id, new UpdateGroupDto
                 {
                     Name = newName,
@@ -184,6 +197,17 @@ namespace CourseManagementApp.Controllers
                 });
 
                 ConsoleHelper.PrintSuccess($"Yeniləndi: ID={updated.Id} | Name={updated.Name} | Capacity={updated.Capacity}");
+            }
+            catch (DuplicateEntityException ex)
+            {
+                ExceptionHelper.Handle(ex, "Group Error");
+                newName = ConsoleHelper.ReadOptionalValidatedString("Yeni Name (boş üçün Enter): ", "Name", 2, 100);
+                goto RetryUpdate;
+            }
+            catch (NotFoundException ex)
+            {
+                ExceptionHelper.Handle(ex, "Group Error");
+                goto RetryUpdate;
             }
             catch (Exception ex)
             {
@@ -195,11 +219,11 @@ namespace CourseManagementApp.Controllers
         private async Task SearchAsync()
         {
         RetrySearch:
+            string query = ConsoleHelper.ReadValidatedString("Axtarış sözü: ", "Search query", 1, 100);
+
             try
             {
-                string query = ConsoleHelper.ReadRequiredString("Axtarış sözü: ");
                 var results = await _groupService.SearchAsync(query);
-
                 if (results.Count == 0)
                 {
                     ConsoleHelper.PrintWarning("Uyğun qrup tapılmadı.");
@@ -220,12 +244,12 @@ namespace CourseManagementApp.Controllers
 
         private async Task FilterByEducationNameAsync()
         {
-        RetryFilterByEducationName:
+        RetryFilter:
+            string eduName = ConsoleHelper.ReadValidatedString("Education Name: ", "Education name", 1, 100);
+
             try
             {
-                string eduName = ConsoleHelper.ReadRequiredString("Education Name: ");
                 var results = await _groupService.FilterByEducationNameAsync(eduName);
-
                 foreach (var g in results)
                 {
                     Console.WriteLine($"ID={g.Id} | Name={g.Name} | Education={g.EducationName}");
@@ -234,18 +258,18 @@ namespace CourseManagementApp.Controllers
             catch (Exception ex)
             {
                 ExceptionHelper.Handle(ex, "Group Error");
-                goto RetryFilterByEducationName;
+                goto RetryFilter;
             }
         }
 
         private async Task GetAllWithEducationIdAsync()
         {
-        RetryGetAllWithEducationId:
+        RetryEduId:
+            int eduId = ConsoleHelper.ReadRangeInt("EducationId: ", "EducationId", 1, int.MaxValue);
+
             try
             {
-                int eduId = ConsoleHelper.ReadInt("EducationId: ");
                 var results = await _groupService.GetAllWithEducationIdAsync(eduId);
-
                 foreach (var g in results)
                 {
                     Console.WriteLine($"ID={g.Id} | Name={g.Name} | Capacity={g.Capacity}");
@@ -254,18 +278,17 @@ namespace CourseManagementApp.Controllers
             catch (Exception ex)
             {
                 ExceptionHelper.Handle(ex, "Group Error");
-                goto RetryGetAllWithEducationId;
+                goto RetryEduId;
             }
         }
 
         private async Task SortWithCapacityAsync()
         {
-        RetrySortWithCapacity:
+            bool desc = ConsoleHelper.ReadYesNo("Azalan sıra ilə olsun? (y/n): ");
+
             try
             {
-                bool desc = ConsoleHelper.ReadYesNo("Azalan sıra ilə olsun? (y/n): ");
                 var results = await _groupService.SortWithCapacityAsync(desc);
-
                 foreach (var g in results)
                 {
                     Console.WriteLine($"ID={g.Id} | Name={g.Name} | Capacity={g.Capacity}");
@@ -274,7 +297,6 @@ namespace CourseManagementApp.Controllers
             catch (Exception ex)
             {
                 ExceptionHelper.Handle(ex, "Group Error");
-                goto RetrySortWithCapacity;
             }
         }
     }

@@ -13,7 +13,6 @@ public class BaseRepository<T> : IBaseRepository<T> where T : BaseEntity
 { 
     protected readonly AppDbContext _context;
     protected readonly DbSet<T> _dbSet;
-    private static int _lastId = 0;
 
     public BaseRepository(AppDbContext context)
     {
@@ -23,7 +22,6 @@ public class BaseRepository<T> : IBaseRepository<T> where T : BaseEntity
 
     public virtual async Task AddAsync(T entity)
     {
-        entity.Id = ++_lastId;
         if (entity.CreatedDate == default)
             {
                 entity.CreatedDate = DateTime.UtcNow;

@@ -16,16 +16,33 @@ namespace CourseManagementApp.Controllers
 
         public async Task RegisterAsync()
         {
-        RetryRegister:
+            ConsoleUiHelper.ClearAndBanner("Create Account");
+            ConsoleUiHelper.PrintAuthCardHeader(
+                "Sign Up",
+                "Yeni hesab yaratmaq üçün məlumatları daxil edin");
+
+            string fullName = ConsoleHelper.ReadValidatedString("  Full Name     : ", "Full name", 3, 120);
+
+        RetryUsername:
+            string username = ConsoleHelper.ReadValidatedString("  Username      : ", "Username", 3, 50);
+
+        RetryEmail:
+            string email = ConsoleHelper.ReadEmail("  Email         : ");
+
+        RetryPassword:
+            string password = ConsoleUiHelper.ReadValidatedString("  Password      : ", "Password", 6, 100);
+            string confirmPassword = ConsoleHelper.ReadValidatedString("  Confirm Pass  : ", "Confirm password", 6, 100);
+
+            if (password != confirmPassword)
+            {
+                ConsoleHelper.PrintError("Passwords do not match. Yenidən cəhd edin.");
+                goto RetryPassword;
+            }
+
+            ConsoleUiHelper.PrintAuthCardFooter();
+
             try
             {
-                Console.WriteLine("\n--- Register ---");
-                string fullName = ConsoleHelper.ReadRequiredString("Full Name: ");
-                string username = ConsoleHelper.ReadRequiredString("Username: ");
-                string email = ConsoleHelper.ReadRequiredString("Email: ");
-                string password = ConsoleHelper.ReadRequiredString("Password: ");
-                string confirmPassword = ConsoleHelper.ReadRequiredString("Confirm Password: ");
-
                 var dto = new RegisterDto
                 {
                     FullName = fullName,
@@ -36,25 +53,56 @@ namespace CourseManagementApp.Controllers
                 };
 
                 var result = await _authService.RegisterAsync(dto);
-                ConsoleHelper.PrintSuccess($"Qeydiyyat uğurla tamamlandı: {result.Username} ({result.Email})");
-                Console.WriteLine("İndi Login seçərək daxil ola bilərsiniz.");
+                ConsoleHelper.PrintSuccess($"Hesab yaradıldı: {result.Username} ({result.Email})");
+                ConsoleHelper.PrintWarning("Davam etmək üçün Login menyusuna keçin.");
             }
-            catch (Exception ex)
+            catch (DuplicateEntityException ex)
             {
-                ExceptionHelper.Handle(ex, "Auth Error");
-                goto RetryRegister;
+                ConsoleHelper.PrintError($"{ex.Message} — Yenidən cəhd edin.");
+
+                if (ex.Message.Contains("username", StringComparison.OrdinalIgnoreCase))
+                {
+                    goto RetryUsername;
+                }
+
+                if (ex.Message.Contains("email", StringComparison.OrdinalIgnoreCase))
+                {
+                    goto RetryEmail;
+                }
+
+                goto RetryUsername;
             }
+            // catch (Exception ex)
+            // {
+            //     ExceptionHelper.Handle(ex, "Auth Error");
+            // }
+            catch (Exception ex)
+{
+    var inner = ex.InnerException;
+    while (inner?.InnerException is not null)
+        inner = inner.InnerException;
+
+    ConsoleHelper.PrintError($"[DB Error] {inner?.Message ?? ex.Message}");
+}
         }
 
         public async Task<AuthResponseDto?> LoginAsync()
         {
-        RetryLogin:
+            ConsoleUiHelper.ClearAndBanner("Welcome Back");
+            ConsoleUiHelper.PrintAuthCardHeader(
+                "Sign In",
+                "Username və ya email ilə hesabınıza daxil olun");
+
+        RetryIdentifier:
+            string identifier = ConsoleHelper.ReadRequiredString("  Email / User  : ");
+
+        RetryPassword:
+            string password = ConsoleUiHelper.ReadMaskedPassword("Password");
+
+            ConsoleUiHelper.PrintAuthCardFooter();
+
             try
             {
-                Console.WriteLine("\n--- Login ---");
-                string identifier = ConsoleHelper.ReadRequiredString("Username or Email: ");
-                string password = ConsoleHelper.ReadRequiredString("Password: ");
-
                 var dto = new LoginDto
                 {
                     EmailOrUsername = identifier,
@@ -62,18 +110,24 @@ namespace CourseManagementApp.Controllers
                 };
 
                 var user = await _authService.LoginAsync(dto);
-                ConsoleHelper.PrintSuccess("Login uğurludur!");
+                ConsoleHelper.PrintSuccess($"Xoş gəldiniz, {user.FullName}!");
                 return user;
             }
-            catch (BusinessRuleException)
+            catch (BusinessRuleException ex)
             {
-                ConsoleHelper.PrintError("Login failed — Yenidən dəyər daxil edin.");
-                goto RetryLogin;
+                ConsoleHelper.PrintError(ex.Message);
+
+                if (ex.Message.StartsWith("Password", StringComparison.OrdinalIgnoreCase))
+                {
+                    goto RetryPassword;
+                }
+
+                goto RetryIdentifier;
             }
             catch (Exception ex)
             {
                 ExceptionHelper.Handle(ex, "Login failed");
-                goto RetryLogin;
+                return null;
             }
         }
     }

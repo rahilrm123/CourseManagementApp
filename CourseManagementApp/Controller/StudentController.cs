@@ -1,6 +1,7 @@
 using CourseManagementApp.Enums;
 using CourseManagementApp.Helpers;
 using Service.DTOs.Students;
+using Service.Exceptions;
 using Service.Interfaces;
 
 namespace CourseManagementApp.Controllers
@@ -81,14 +82,14 @@ namespace CourseManagementApp.Controllers
 
         private async Task CreateAsync()
         {
-        RetryCreate:
+            string fullName = ConsoleHelper.ReadValidatedString("FullName: ", "Full name", 3, 120);
+            int age = ConsoleHelper.ReadRangeInt("Age: ", "Age", 14, 100);
+            string email = ConsoleHelper.ReadEmail("Email: ");
+            string address = ConsoleHelper.ReadValidatedString("Address: ", "Address", 3, 200);
+
+        RetrySubmit:
             try
             {
-                string fullName = ConsoleHelper.ReadRequiredString("FullName: ");
-                int age = ConsoleHelper.ReadInt("Age: ");
-                string email = ConsoleHelper.ReadRequiredString("Email: ");
-                string address = ConsoleHelper.ReadRequiredString("Address: ");
-
                 var created = await _studentService.CreateAsync(new CreateStudentDto
                 {
                     FullName = fullName,
@@ -99,16 +100,21 @@ namespace CourseManagementApp.Controllers
 
                 ConsoleHelper.PrintSuccess($"Yaradıldı: ID={created.Id} | FullName={created.FullName} | Age={created.Age}");
             }
+            catch (DuplicateEntityException ex)
+            {
+                ExceptionHelper.Handle(ex, "Student Error");
+                email = ConsoleHelper.ReadEmail("Yeni Email: ");
+                goto RetrySubmit;
+            }
             catch (Exception ex)
             {
                 ExceptionHelper.Handle(ex, "Student Error");
-                goto RetryCreate;
+                goto RetrySubmit;
             }
         }
 
         private async Task GetAllAsync()
         {
-        RetryGetAll:
             try
             {
                 var list = await _studentService.GetAllAsync();
@@ -126,16 +132,16 @@ namespace CourseManagementApp.Controllers
             catch (Exception ex)
             {
                 ExceptionHelper.Handle(ex, "Student Error");
-                goto RetryGetAll;
             }
         }
 
         private async Task GetByIdAsync()
         {
         RetryGetById:
+            int id = ConsoleHelper.ReadRangeInt("Student Id: ", "StudentId", 1, int.MaxValue);
+
             try
             {
-                int id = ConsoleHelper.ReadInt("Student Id: ");
                 var sOne = await _studentService.GetByIdAsync(id);
                 Console.WriteLine($"ID={sOne.Id} | FullName={sOne.FullName} | Age={sOne.Age} | Email={sOne.Email}");
             }
@@ -149,9 +155,10 @@ namespace CourseManagementApp.Controllers
         private async Task DeleteAsync()
         {
         RetryDelete:
+            int id = ConsoleHelper.ReadRangeInt("Silinəcək Student Id: ", "StudentId", 1, int.MaxValue);
+
             try
             {
-                int id = ConsoleHelper.ReadInt("Silinəcək Student Id: ");
                 await _studentService.DeleteAsync(id);
                 ConsoleHelper.PrintSuccess("Student uğurla silindi.");
             }
@@ -165,14 +172,14 @@ namespace CourseManagementApp.Controllers
         private async Task UpdateAsync()
         {
         RetryUpdate:
+            int id = ConsoleHelper.ReadRangeInt("Yenilənəcək Student Id: ", "StudentId", 1, int.MaxValue);
+            string? newFullName = ConsoleHelper.ReadOptionalValidatedString("Yeni FullName (boş üçün Enter): ", "Full name", 3, 120);
+            int? newAge = ConsoleHelper.ReadOptionalRangeInt("Yeni Age (boş üçün Enter): ", "Age", 14, 100);
+            string? newEmail = ConsoleHelper.ReadOptionalValidatedString("Yeni Email (boş üçün Enter): ", "Email", 5, 150);
+            string? newAddress = ConsoleHelper.ReadOptionalValidatedString("Yeni Address (boş üçün Enter): ", "Address", 3, 200);
+
             try
             {
-                int id = ConsoleHelper.ReadInt("Yenilənəcək Student Id: ");
-                string? newFullName = ConsoleHelper.ReadOptionalString("Yeni FullName (boş üçün Enter): ");
-                int? newAge = ConsoleHelper.ReadOptionalInt("Yeni Age (boş üçün Enter): ");
-                string? newEmail = ConsoleHelper.ReadOptionalString("Yeni Email (boş üçün Enter): ");
-                string? newAddress = ConsoleHelper.ReadOptionalString("Yeni Address (boş üçün Enter): ");
-
                 var updated = await _studentService.UpdateAsync(id, new UpdateStudentDto
                 {
                     FullName = newFullName,
@@ -182,6 +189,12 @@ namespace CourseManagementApp.Controllers
                 });
 
                 ConsoleHelper.PrintSuccess($"Yeniləndi: ID={updated.Id} | FullName={updated.FullName} | Age={updated.Age}");
+            }
+            catch (DuplicateEntityException ex)
+            {
+                ExceptionHelper.Handle(ex, "Student Error");
+                newEmail = ConsoleHelper.ReadOptionalValidatedString("Yeni Email (boş üçün Enter): ", "Email", 5, 150);
+                goto RetryUpdate;
             }
             catch (Exception ex)
             {
@@ -193,11 +206,11 @@ namespace CourseManagementApp.Controllers
         private async Task SearchAsync()
         {
         RetrySearch:
+            string query = ConsoleHelper.ReadValidatedString("Axtarış sözü: ", "Search query", 1, 100);
+
             try
             {
-                string query = ConsoleHelper.ReadRequiredString("Axtarış sözü: ");
                 var results = await _studentService.SearchAsync(query);
-
                 if (results.Count == 0)
                 {
                     ConsoleHelper.PrintWarning("Uyğun tələbə tapılmadı.");
@@ -218,7 +231,6 @@ namespace CourseManagementApp.Controllers
 
         private async Task GetAllWithGroupsAndEducationsAsync()
         {
-        RetryGetAllWithGroupsAndEducations:
             try
             {
                 var list = await _studentService.GetAllWithGroupsAndEducationsAsync();
@@ -232,18 +244,17 @@ namespace CourseManagementApp.Controllers
             catch (Exception ex)
             {
                 ExceptionHelper.Handle(ex, "Student Error");
-                goto RetryGetAllWithGroupsAndEducations;
             }
         }
 
         private async Task AddExistStudentToGroupAsync()
         {
         RetryAddToGroup:
+            int studentId = ConsoleHelper.ReadRangeInt("StudentId: ", "StudentId", 1, int.MaxValue);
+            int groupId = ConsoleHelper.ReadRangeInt("GroupId: ", "GroupId", 1, int.MaxValue);
+
             try
             {
-                int studentId = ConsoleHelper.ReadInt("StudentId: ");
-                int groupId = ConsoleHelper.ReadInt("GroupId: ");
-
                 await _studentService.AddExistStudentToGroupAsync(studentId, groupId);
                 ConsoleHelper.PrintSuccess("Tələbə qrupa uğurla əlavə edildi.");
             }

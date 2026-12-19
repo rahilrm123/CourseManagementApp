@@ -1,6 +1,7 @@
 using CourseManagementApp.Enums;
 using CourseManagementApp.Helpers;
 using Service.DTOs.Educations;
+using Service.Exceptions;
 using Service.Interfaces;
 
 namespace CourseManagementApp.Controllers
@@ -81,12 +82,12 @@ namespace CourseManagementApp.Controllers
 
         private async Task CreateAsync()
         {
-        RetryCreate:
+            string name = ConsoleHelper.ReadValidatedString("Name: ", "Name", 2, 100);
+            string color = ConsoleHelper.ReadValidatedString("Color: ", "Color", 2, 30);
+
+        RetrySubmit:
             try
             {
-                string name = ConsoleHelper.ReadRequiredString("Name: ");
-                string color = ConsoleHelper.ReadRequiredString("Color: ");
-
                 var created = await _educationService.CreateAsync(new CreateEducationDto
                 {
                     Name = name,
@@ -95,16 +96,21 @@ namespace CourseManagementApp.Controllers
 
                 ConsoleHelper.PrintSuccess($"Yaradıldı: ID={created.Id} | Name={created.Name} | Color={created.Color}");
             }
+            catch (DuplicateEntityException ex)
+            {
+                ExceptionHelper.Handle(ex, "Education Error");
+                name = ConsoleHelper.ReadValidatedString("Yeni Name: ", "Name", 2, 100);
+                goto RetrySubmit;
+            }
             catch (Exception ex)
             {
                 ExceptionHelper.Handle(ex, "Education Error");
-                goto RetryCreate;
+                goto RetrySubmit;
             }
         }
 
         private async Task GetAllAsync()
         {
-        RetryGetAll:
             try
             {
                 var list = await _educationService.GetAllAsync();
@@ -122,16 +128,16 @@ namespace CourseManagementApp.Controllers
             catch (Exception ex)
             {
                 ExceptionHelper.Handle(ex, "Education Error");
-                goto RetryGetAll;
             }
         }
 
         private async Task GetByIdAsync()
         {
         RetryGetById:
+            int id = ConsoleHelper.ReadRangeInt("Education Id: ", "EducationId", 1, int.MaxValue);
+
             try
             {
-                int id = ConsoleHelper.ReadInt("Education Id: ");
                 var one = await _educationService.GetByIdAsync(id);
                 Console.WriteLine($"ID={one.Id} | Name={one.Name} | Color={one.Color}");
             }
@@ -145,9 +151,10 @@ namespace CourseManagementApp.Controllers
         private async Task DeleteAsync()
         {
         RetryDelete:
+            int id = ConsoleHelper.ReadRangeInt("Silinəcək Education Id: ", "EducationId", 1, int.MaxValue);
+
             try
             {
-                int id = ConsoleHelper.ReadInt("Silinəcək Education Id: ");
                 await _educationService.DeleteAsync(id);
                 ConsoleHelper.PrintSuccess("Education uğurla silindi.");
             }
@@ -161,12 +168,12 @@ namespace CourseManagementApp.Controllers
         private async Task UpdateAsync()
         {
         RetryUpdate:
+            int id = ConsoleHelper.ReadRangeInt("Yenilənəcək Education Id: ", "EducationId", 1, int.MaxValue);
+            string? newName = ConsoleHelper.ReadOptionalValidatedString("Yeni Name (boş üçün Enter): ", "Name", 2, 100);
+            string? newColor = ConsoleHelper.ReadOptionalValidatedString("Yeni Color (boş üçün Enter): ", "Color", 2, 30);
+
             try
             {
-                int id = ConsoleHelper.ReadInt("Yenilənəcək Education Id: ");
-                string? newName = ConsoleHelper.ReadOptionalString("Yeni Name (boş üçün Enter): ");
-                string? newColor = ConsoleHelper.ReadOptionalString("Yeni Color (boş üçün Enter): ");
-
                 var updated = await _educationService.UpdateAsync(id, new UpdateEducationDto
                 {
                     Name = newName,
@@ -174,6 +181,12 @@ namespace CourseManagementApp.Controllers
                 });
 
                 ConsoleHelper.PrintSuccess($"Yeniləndi: ID={updated.Id} | Name={updated.Name} | Color={updated.Color}");
+            }
+            catch (DuplicateEntityException ex)
+            {
+                ExceptionHelper.Handle(ex, "Education Error");
+                newName = ConsoleHelper.ReadOptionalValidatedString("Yeni Name (boş üçün Enter): ", "Name", 2, 100);
+                goto RetryUpdate;
             }
             catch (Exception ex)
             {
@@ -185,11 +198,11 @@ namespace CourseManagementApp.Controllers
         private async Task SearchAsync()
         {
         RetrySearch:
+            string query = ConsoleHelper.ReadValidatedString("Axtarış sözü: ", "Search query", 1, 100);
+
             try
             {
-                string query = ConsoleHelper.ReadRequiredString("Axtarış sözü: ");
                 var results = await _educationService.SearchAsync(query);
-
                 if (results.Count == 0)
                 {
                     ConsoleHelper.PrintWarning("Uyğun nəticə tapılmadı.");
@@ -226,9 +239,10 @@ namespace CourseManagementApp.Controllers
 
         private async Task SortWithCreatedDateAsync()
         {
+            bool desc = ConsoleHelper.ReadYesNo("Azalan sıra ilə olsun? (y/n): ");
+
             try
             {
-                bool desc = ConsoleHelper.ReadYesNo("Azalan sıra ilə olsun? (y/n): ");
                 var list = await _educationService.SortWithCreatedDateAsync(desc);
                 foreach (var e in list)
                 {

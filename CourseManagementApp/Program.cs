@@ -11,7 +11,7 @@ Console.OutputEncoding = Encoding.UTF8;
 Console.InputEncoding = Encoding.UTF8;
 
 // Öz SQL Server connection string-ini bura yaz
-string connectionString = "Server=localhost,1433;Database=KursIdareetmeDb;User Id=sa;Password=Your_Strong_Password123;TrustServerCertificate=True;";
+string connectionString = "Server=localhost,1433;Database=CourseManagementAppDb;User Id=sa;Password=Test123!;TrustServerCertificate=True;";
 
 var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
 optionsBuilder.UseSqlServer(connectionString);

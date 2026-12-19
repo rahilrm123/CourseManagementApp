@@ -22,27 +22,26 @@ namespace Service.Services
         {
             AuthValidator.ValidateRegister(dto);
 
-            string fullName = dto.FullName.Trim();
-            string username = dto.Username.Trim();
-            string email = dto.Email.Trim().ToLowerInvariant();
+            string normalizedUsername = dto.Username.Trim();
+            string normalizedEmail = dto.Email.Trim().ToLowerInvariant();
 
             var users = await _userRepository.GetAllAsync();
 
-            if (users.Any(u => u.Username.Equals(username, StringComparison.OrdinalIgnoreCase)))
+            if (users.Any(u => u.UserName.Equals(normalizedUsername, StringComparison.OrdinalIgnoreCase)))
             {
-                throw new DuplicateEntityException($"Username '{username}' is already taken.");
+                throw new DuplicateEntityException("Bu username artıq mövcuddur.");
             }
 
-            if (users.Any(u => u.Email.Equals(email, StringComparison.OrdinalIgnoreCase)))
+            if (users.Any(u => u.Email.Equals(normalizedEmail, StringComparison.OrdinalIgnoreCase)))
             {
-                throw new DuplicateEntityException($"Email '{email}' is already registered.");
+                throw new DuplicateEntityException("Bu email artıq mövcuddur.");
             }
 
             var user = new User
             {
-                FullName = fullName,
-                Username = username,
-                Email = email,
+                FullName = dto.FullName.Trim(),
+                UserName = normalizedUsername,
+                Email = normalizedEmail,
                 Password = HashPassword(dto.Password),
                 CreatedDate = DateTime.UtcNow
             };
@@ -52,9 +51,9 @@ namespace Service.Services
 
             return new AuthResponseDto
             {
-                UserId = user.Id,
+                Id = user.Id,
                 FullName = user.FullName,
-                Username = user.Username,
+                Username = user.UserName,
                 Email = user.Email
             };
         }
@@ -68,19 +67,24 @@ namespace Service.Services
 
             var users = await _userRepository.GetAllAsync();
             var user = users.FirstOrDefault(u =>
-                u.Username.Equals(identifier, StringComparison.OrdinalIgnoreCase) ||
+                u.UserName.Equals(identifier, StringComparison.OrdinalIgnoreCase) ||
                 u.Email.Equals(identifier, StringComparison.OrdinalIgnoreCase));
 
-            if (user is null || user.Password != hashedPassword)
+            if (user is null)
             {
-                throw new BusinessRuleException("Login failed");
+                throw new BusinessRuleException("Username və ya email düzgün deyil.");
+            }
+
+            if (user.Password != hashedPassword)
+            {
+                throw new BusinessRuleException("Password düzgün deyil.");
             }
 
             return new AuthResponseDto
             {
-                UserId = user.Id,
+                Id = user.Id,
                 FullName = user.FullName,
-                Username = user.Username,
+                Username = user.UserName,
                 Email = user.Email
             };
         }

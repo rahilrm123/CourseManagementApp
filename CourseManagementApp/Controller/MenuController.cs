@@ -38,77 +38,79 @@ namespace CourseManagementApp.Controllers
 
         private async Task<AuthResponseDto?> RunAuthMenuAsync()
         {
-            while (true)
+        RetryAuthMenu:
+            Console.WriteLine("\n=== GİRİŞ MENYUSU ===");
+            Console.WriteLine($"{(int)AuthMenuOption.Register}. Register");
+            Console.WriteLine($"{(int)AuthMenuOption.Login}. Login");
+            Console.WriteLine($"{(int)AuthMenuOption.Exit}. Exit");
+            Console.Write("Seçim edin: ");
+
+            if (!Enum.TryParse<AuthMenuOption>(Console.ReadLine()?.Trim(), out var option) ||
+                !Enum.IsDefined(option))
             {
-                Console.WriteLine("\n=== GİRİŞ MENYUSU ===");
-                Console.WriteLine($"{(int)AuthMenuOption.Register}. Register");
-                Console.WriteLine($"{(int)AuthMenuOption.Login}. Login");
-                Console.WriteLine($"{(int)AuthMenuOption.Exit}. Exit");
-                Console.Write("Seçim edin: ");
+                ConsoleHelper.PrintWarning("Yanlış seçim. Yenidən cəhd edin.");
+                goto RetryAuthMenu;
+            }
 
-                if (!Enum.TryParse<AuthMenuOption>(Console.ReadLine()?.Trim(), out var option) ||
-                    !Enum.IsDefined(option))
-                {
-                    ConsoleHelper.PrintWarning("Yanlış seçim. Yenidən cəhd edin.");
-                    continue;
-                }
+            switch (option)
+            {
+                case AuthMenuOption.Register:
+                    await _authController.RegisterAsync();
+                    goto RetryAuthMenu;
 
-                switch (option)
-                {
-                    case AuthMenuOption.Register:
-                        await _authController.RegisterAsync();
-                        break;
+                case AuthMenuOption.Login:
+                    var user = await _authController.LoginAsync();
+                    if (user is not null)
+                    {
+                        return user;
+                    }
+                    goto RetryAuthMenu;
 
-                    case AuthMenuOption.Login:
-                        var user = await _authController.LoginAsync();
-                        if (user is not null)
-                        {
-                            return user;
-                        }
-                        break;
+                case AuthMenuOption.Exit:
+                    return null;
 
-                    case AuthMenuOption.Exit:
-                        return null;
-                }
+                default:
+                    goto RetryAuthMenu;
             }
         }
 
         private async Task RunMainMenuAsync()
         {
-            while (true)
+        RetryMainMenu:
+            Console.WriteLine("\n=== ƏSAS MENYU ===");
+            Console.WriteLine($"{(int)MainMenuOption.Education}. Education");
+            Console.WriteLine($"{(int)MainMenuOption.Group}. Group");
+            Console.WriteLine($"{(int)MainMenuOption.Student}. Student");
+            Console.WriteLine($"{(int)MainMenuOption.Exit}. Exit");
+            Console.Write("Seçim edin: ");
+
+            if (!Enum.TryParse<MainMenuOption>(Console.ReadLine()?.Trim(), out var option) ||
+                !Enum.IsDefined(option))
             {
-                Console.WriteLine("\n=== ƏSAS MENYU ===");
-                Console.WriteLine($"{(int)MainMenuOption.Education}. Education");
-                Console.WriteLine($"{(int)MainMenuOption.Group}. Group");
-                Console.WriteLine($"{(int)MainMenuOption.Student}. Student");
-                Console.WriteLine($"{(int)MainMenuOption.Exit}. Exit");
-                Console.Write("Seçim edin: ");
+                ConsoleHelper.PrintWarning("Yanlış seçim. Yenidən cəhd edin.");
+                goto RetryMainMenu;
+            }
 
-                if (!Enum.TryParse<MainMenuOption>(Console.ReadLine()?.Trim(), out var option) ||
-                    !Enum.IsDefined(option))
-                {
-                    ConsoleHelper.PrintWarning("Yanlış seçim. Yenidən cəhd edin.");
-                    continue;
-                }
+            switch (option)
+            {
+                case MainMenuOption.Education:
+                    await _educationController.RunAsync();
+                    goto RetryMainMenu;
 
-                switch (option)
-                {
-                    case MainMenuOption.Education:
-                        await _educationController.RunAsync();
-                        break;
+                case MainMenuOption.Group:
+                    await _groupController.RunAsync();
+                    goto RetryMainMenu;
 
-                    case MainMenuOption.Group:
-                        await _groupController.RunAsync();
-                        break;
+                case MainMenuOption.Student:
+                    await _studentController.RunAsync();
+                    goto RetryMainMenu;
 
-                    case MainMenuOption.Student:
-                        await _studentController.RunAsync();
-                        break;
+                case MainMenuOption.Exit:
+                    Console.WriteLine("Sağ olun!");
+                    return;
 
-                    case MainMenuOption.Exit:
-                        Console.WriteLine("Sağ olun!");
-                        return;
-                }
+                default:
+                    goto RetryMainMenu;
             }
         }
     }
